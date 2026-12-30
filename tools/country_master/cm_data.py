@@ -203,6 +203,13 @@ class Parties:
 		self.coal_name = {}   # coalition leader (or the ruling party) -> token of its <TAG>_coalition_<token> name
 		self.banned = []
 		self.generic = False  # rr_party_generic_names = 1
+		# Values (RR_political_popularity_effects.txt): a party's own (rr_party_values@), and whether it drops
+		# its sub-ideology's (rr_party_no_slot_value@ = 1). Regionalist parties: the region's tag
+		# (rr_party_region@) and Particularism 0-100 (rr_party_particularism@). # Globus
+		self.values = {}      # token -> [rr_value_x, ...]
+		self.no_slot = []     # tokens that drop their sub-ideology's value
+		self.region = {}      # token -> tag
+		self.partic = {}      # token -> 0-100
 
 	def copy(self):
 		p = Parties()
@@ -210,13 +217,15 @@ class Parties:
 		p.bloc_name = dict(self.bloc_name)
 		p.ruling, p.coalition, p.banned, p.generic = self.ruling, list(self.coalition), list(self.banned), self.generic
 		p.confidence, p.coalitions, p.coal, p.coal_name = list(self.confidence), list(self.coalitions), dict(self.coal), dict(self.coal_name)
+		p.values = {k: list(v) for k, v in self.values.items()}
+		p.no_slot, p.region, p.partic = list(self.no_slot), dict(self.region), dict(self.partic)
 		return p
 
 	def same(self, o):
 		return (self.order, self.pop, self.bloc, self.bloc_name, self.leader, self.ruling, self.coalition, self.banned, self.generic,
-				self.confidence, self.coalitions, self.coal, self.coal_name) == \
+				self.confidence, self.coalitions, self.coal, self.coal_name, self.values, self.no_slot, self.region, self.partic) == \
 			(o.order, o.pop, o.bloc, o.bloc_name, o.leader, o.ruling, o.coalition, o.banned, o.generic,
-			 o.confidence, o.coalitions, o.coal, o.coal_name)
+			 o.confidence, o.coalitions, o.coal, o.coal_name, o.values, o.no_slot, o.region, o.partic)
 
 	def unit(self, t):
 		"""The party t belongs to: its leading faction, or t itself."""
@@ -228,15 +237,25 @@ class Parties:
 		return sum(self.pop.get(t, 0) for t in self.order if self.unit(t) == self.ruling or self.unit(t) in self.coalition)
 
 
+# The party lines party_block writes. Other rr_party_* lines (popularity, bases, portraits, the Party Legality
+# law...) are left alone when the parties are saved. # Globus
+PARTY_KEYS = ("rr_parties", "rr_ruling_party", "rr_coalition", "rr_coalitions", "rr_confidence", "rr_banned_parties",
+			  "rr_party_generic_names")
+PARTY_PREFIXES = ("rr_party_pop@", "rr_party_bloc@", "rr_party_bloc_name@", "rr_party_coalition@", "rr_coalition_name@",
+				  "rr_party_values@", "rr_party_no_slot_value@", "rr_party_region@", "rr_party_particularism@")
+
+
+def _party_key(k):
+	return k in PARTY_KEYS or k.startswith(PARTY_PREFIXES)
+
+
 def party_lines(entries):
 	"""The history entries that are party data (to find, read and replace them)."""
 	out = []
 	for e in entries:
 		if not e.block:
 			continue
-		if e.key in ("add_to_array", "set_variable") and any(
-				(x.key or "").startswith(("rr_parties", "rr_party_", "rr_ruling_party", "rr_coalition", "rr_confidence", "rr_banned_parties"))
-				for x in e.value):
+		if e.key in ("add_to_array", "set_variable") and any(_party_key(x.key or "") for x in e.value):
 			out.append(e)
 		elif e.key == "random_character" and any((x.key or "").startswith("rr_party_leader@") for x in walk(e.value)):
 			out.append(e)
@@ -266,6 +285,8 @@ def read_parties(entries):
 					p.coalitions.append(tok(v))
 				elif k == "rr_banned_parties" and tok(v) not in p.banned:
 					p.banned.append(tok(v))
+				elif k.startswith("rr_party_values@"):
+					p.values.setdefault(tok(k.split("@", 1)[1]), []).append(tok(v))
 			else:
 				if k.startswith("rr_party_pop@"):
 					try:
@@ -284,6 +305,15 @@ def read_parties(entries):
 					p.ruling = tok(v)
 				elif k == "rr_party_generic_names":
 					p.generic = str(v).strip() == "1"
+				elif k.startswith("rr_party_no_slot_value@") and str(v).strip() == "1":
+					p.no_slot.append(tok(k.split("@", 1)[1]))
+				elif k.startswith("rr_party_region@"):
+					p.region[tok(k.split("@", 1)[1])] = str(v).strip()
+				elif k.startswith("rr_party_particularism@"):
+					try:
+						p.partic[tok(k.split("@", 1)[1])] = float(v)
+					except ValueError:
+						pass
 	return p
 
 
@@ -318,6 +348,72 @@ def party_block(tag, p, recruit=()):
 			out.append(f"set_variable = {{ rr_coalition_name@token:{lead} = token:{p.coal_name[lead]} }}")
 		out += [f"set_variable = {{ rr_party_coalition@token:{t} = token:{lead} }}"
 				for t in [lead] + [x for x in p.order if p.coal.get(x) == lead and x != lead]]
+	# values and regionalist parties (RR_political_popularity_effects.txt) # Globus
+	extra = []
+	for t in p.order:
+		if t in p.no_slot:
+			extra.append(f"set_variable = {{ rr_party_no_slot_value@token:{t} = 1 }}")
+		extra += [f"add_to_array = {{ rr_party_values@token:{t} = token:{v} }}" for v in p.values.get(t, [])]
+		if p.region.get(t):
+			extra.append(f"set_variable = {{ rr_party_region@token:{t} = {p.region[t]} }}")
+			extra.append(f"set_variable = {{ rr_party_particularism@token:{t} = {num(p.partic.get(t, 0))} }}")
+	if extra:
+		out += ["", "# Values and regionalist parties (RR_political_popularity_effects.txt) # Country Master"] + extra
+	return out
+
+
+#################################################
+# Laws (Globus's Legislature, RR_political_legislature_effects.txt). In the history: the laws in force at the
+# start (rr_bills_enacted, with rr_bill_amend@<bill> for their amendments) and the country's own laws, which
+# it can propose and repeal (rr_unique_bills).
+class Laws:
+	def __init__(self):
+		self.enacted = []   # bill tokens in force at the start
+		self.amend = {}     # bill -> 1 / 2 / 3
+		self.unique = []    # the country's own bills
+
+	def copy(self):
+		l = Laws()
+		l.enacted, l.amend, l.unique = list(self.enacted), dict(self.amend), list(self.unique)
+		return l
+
+	def same(self, o):
+		return (self.enacted, self.amend, self.unique) == (o.enacted, o.amend, o.unique)
+
+
+def law_lines(entries):
+	"""The history entries that are law data (to find, read and replace them)."""
+	out = []
+	for e in entries:
+		if e.block and e.key in ("add_to_array", "set_variable") and any(
+				(x.key or "") in ("rr_bills_enacted", "rr_unique_bills") or (x.key or "").startswith("rr_bill_amend@") for x in e.value):
+			out.append(e)
+	return out
+
+
+def read_laws(entries):
+	l = Laws()
+	tok = lambda v: str(v).replace("token:", "").strip()
+	for e in law_lines(entries):
+		for x in e.value:
+			k, v = x.key or "", x.value
+			if k == "rr_bills_enacted" and tok(v) not in l.enacted:
+				l.enacted.append(tok(v))
+			elif k == "rr_unique_bills" and tok(v) not in l.unique:
+				l.unique.append(tok(v))
+			elif k.startswith("rr_bill_amend@"):
+				try:
+					l.amend[tok(k.split("@", 1)[1])] = int(float(v))
+				except ValueError:
+					pass
+	return l
+
+
+def law_block(l):
+	out = ["### Laws (common/scripted_effects/RR_political_legislature_effects.txt) # Country Master"]
+	out += [f"add_to_array = {{ rr_unique_bills = token:{b} }}" for b in l.unique]
+	out += [f"add_to_array = {{ rr_bills_enacted = token:{b} }}" for b in l.enacted]
+	out += [f"set_variable = {{ rr_bill_amend@token:{b} = {l.amend[b]} }}" for b in l.enacted if l.amend.get(b)]
 	return out
 
 
@@ -857,6 +953,7 @@ class CountryData:
 		c.cosmetic = c.get("set_cosmetic_tag") or None
 		p = read_parties(c.eff)
 		c.parties = p if p.order or p.ruling else None
+		c.laws = read_laws(c.eff)
 		c.dual = read_dual(c.eff)
 		if hasattr(self, "characters"):
 			self._legacy_leaders(c)

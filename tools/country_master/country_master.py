@@ -37,6 +37,7 @@ import glob
 from tkinter import filedialog
 from loading_screen import LoadingCancelled, LoadingScreen
 from country_controls import SafeCombobox, PageStack
+from cm_laws import LawsMixin  # party values, regionalist parties and the Laws tab (Globus)
 from culture_master import TextFile, MapData, strip_comment, RX_LOC_VALUE, split_desc, join_desc, fit_icon, Tooltip, use_rr_theme, ask_colour, add_guides, open_request, keep_organisation_master
 
 APP_NAME = "Country Master"
@@ -171,7 +172,10 @@ def build_desc(banner, quote, by, body, lay):
 
 
 TOOL_DIR = os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__))
-REWORK_FILE = os.path.join(TOOL_DIR, "portraits_to_rework.txt")
+REWORK_FILE = os.path.join(TOOL_DIR, "portraits_to_rework.txt")  # (RR's marks: in git, Organisation Master reads them)
+HOME_MOD = os.path.basename(os.path.dirname(os.path.dirname(TOOL_DIR)))  # (the mod these tools are in: Revolution_Realized)
+OTHER_REWORK_FILE = os.path.join(os.environ.get("APPDATA", os.path.expanduser("~")), "CountryMaster",
+								 "portraits_to_rework_other_mods.txt")  # (other mods' marks: this PC only, never in RR's git)
 OLD_REWORK_FILE = os.path.join(TOOL_DIR, "generics_to_rework.txt")  # before leader portraits could be marked
 # 👥 Characters tab: a character is listed under its first role in this order
 ROLE_GROUPS = (("country_leader", "Country leaders"), ("field_marshal", "Field marshals"), ("corps_commander", "Generals"),
@@ -192,10 +196,12 @@ def load_rework():
 	"""portraits_to_rework.txt -> {mod folder name: {sprite: (category, used by, marked on, generic / portrait, note)}}."""
 	out = {}
 	path = REWORK_FILE if os.path.exists(REWORK_FILE) else OLD_REWORK_FILE
-	try:
-		lines = open(path, encoding="utf-8").read().splitlines()
-	except OSError:
-		return out
+	lines = []
+	for p in (path, OTHER_REWORK_FILE):
+		try:
+			lines += open(p, encoding="utf-8").read().splitlines()
+		except OSError:
+			pass
 	for line in lines:
 		if not line.strip() or line.lstrip().startswith("#"):
 			continue
@@ -218,13 +224,19 @@ def save_rework(marks):
 			 "# Gap Finder > 'Portrait marked for rework...' lists the countries using them. To Do Master (Organisation",
 			 "# Master) turns each into a task in Art Reviews (Generic Review / Portrait Review). One per line, any mod:",
 			 "# mod folder | sprite | category | used by | marked on | generic or portrait | note (what's wrong, optional)"]
+	other = list(lines)
 	for mod in sorted(marks):
 		for sprite in sorted(marks[mod], key=lambda k: (list(REWORK_CATS).index(marks[mod][k][0]), k.lower())):
 			cat, used, when, kind, note = (tuple(marks[mod][sprite]) + ("",))[:5]
 			note = " ".join(str(note or "").replace("|", "/").split())  # (one line, no column breaks)
-			lines.append(f"{mod} | {sprite} | {cat} | {used} | {when} | {kind}" + (f" | {note}" if note else ""))
+			line = f"{mod} | {sprite} | {cat} | {used} | {when} | {kind}" + (f" | {note}" if note else "")
+			(lines if mod == HOME_MOD else other).append(line)
 	with open(REWORK_FILE, "w", encoding="utf-8", newline="\r\n") as f:
 		f.write("\n".join(lines) + "\n")
+	if any(not x.startswith("#") for x in other) or os.path.exists(OTHER_REWORK_FILE):
+		os.makedirs(os.path.dirname(OTHER_REWORK_FILE), exist_ok=True)
+		with open(OTHER_REWORK_FILE, "w", encoding="utf-8", newline="\r\n") as f:
+			f.write("\n".join(other) + "\n")
 	if os.path.exists(OLD_REWORK_FILE):
 		os.remove(OLD_REWORK_FILE)  # its lines are in the new file now
 
@@ -675,7 +687,7 @@ class RawEditor(ttk.Frame):
 			self.app.open_path(self.app.data.path(self.target[0]))
 
 
-class App:
+class App(LawsMixin):
 	def __init__(self, root, mod_root):
 		self.root = root
 		self.mod_root = mod_root
@@ -718,6 +730,11 @@ class App:
 		root.protocol("WM_DELETE_WINDOW", self.quit)
 		root.after(2000, self.now_doing)  # (🟢 what you're doing, for the team: Organisation Master shares it)
 		root.after(3000, lambda: keep_organisation_master(self))
+		try:  # (rr://country links come to this window while it's open: Map Master's "in Country Master" buttons)
+			import master_bridge
+			master_bridge.listen(root, "Country Master", self.open_target, self.mod_root)
+		except Exception:
+			pass
 		try:
 			from master_activity import record
 			record("Country Master", mod_root, action="opened")
@@ -733,7 +750,9 @@ class App:
 		"""🟢 Every few seconds: what you're doing ("Editing Japan (JAP) · Characters"), for Organisation Master to share."""
 		try:
 			import now_doing
-			now_doing.report("Country Master", self.now_text())
+			from master_activity import foreign
+			other = foreign(self.mod_root)  # (on another mod: said so - "Editing Germany (GER) · Spirit of Defeat")
+			now_doing.report("Country Master", self.now_text() + (f" · {other}" if other else ""))
 		except Exception:
 			pass
 		self.root.after(10000, self.now_doing)
@@ -752,6 +771,11 @@ class App:
 		try:
 			import now_doing
 			now_doing.clear("Country Master")
+		except Exception:
+			pass
+		try:
+			import master_bridge
+			master_bridge.stop("Country Master")
 		except Exception:
 			pass
 		controller = getattr(self.root, "_sound_feedback", None)
@@ -1043,6 +1067,7 @@ class App:
 		tm.add_command(label="Add missing sub-ideologies to the Sub-ideology map mode", command=self.sync_all_sub_mapmode)
 		menu.add_cascade(label="Tools", menu=tm)
 		menu.add_command(label="💬 Request", command=lambda: open_request(self, "Country Master"))
+		menu.add_command(label="  ▸ Map Master", command=lambda: self.to_map_master(None))
 		menu.add_command(label="  ▸ Culture Master", command=self.open_culture_master)
 		menu.add_command(label="  ◂ Organisation Master", command=self.open_organisation_master)
 		use_rr_theme(self.root, menu, "Country Master")  # (the theme shared with Organisation / Culture Master)
@@ -1194,6 +1219,7 @@ class App:
 		self._build_country_pages(right)
 		self._build_overview()
 		self._build_parties()
+		self._build_laws()
 		self.rework = load_rework()
 		self._gen_cells = {}
 		self._build_leaders()
@@ -1775,6 +1801,7 @@ class App:
 		self.head_info.config(text="   ".join(info))
 		self.fill_overview()
 		self.fill_parties()
+		self.fill_laws()
 		self.fill_leaders()
 		self._generics_for = None
 		if self.tabs.select() == str(self.generics_tab):
@@ -3467,8 +3494,12 @@ class App:
 	NEW_COALITION = "Start a coalition led by this party"
 
 	def _build_parties(self):
-		f = self.parties_tab = ttk.Frame(self.tabs, padding=6)
-		self.tabs.add(f, text="Parties")
+		self.parties_tab = ttk.Frame(self.tabs, padding=6)
+		self.tabs.add(self.parties_tab, text="Parties")
+		# Scrolls: in a short window the form's buttons were cut off at the bottom
+		sc = ScrollFrame(self.parties_tab)
+		sc.pack(fill="both", expand=True)
+		f = sc.inner
 		self.party_info = ttk.Label(f, text="", foreground="#555", wraplength=440, justify="left")
 		self.party_info.pack(anchor="w")
 		self.party_body = ttk.Frame(f)
@@ -3532,6 +3563,7 @@ class App:
 		ttk.Button(cf, text="Pick...", command=self.pick_party_colour).pack(side="left", padx=4)
 		self.party_colour_note = ttk.Label(g, text="", foreground="#777", wraplength=330)
 		self.party_colour_note.grid(row=10, column=1, sticky="w")
+		self._build_party_values(g, 11)  # values, region, Particularism (cm_laws.py)
 		g.columnconfigure(1, weight=1)
 		bf = ttk.Frame(b)
 		bf.pack(fill="x", pady=4)
@@ -3584,6 +3616,10 @@ class App:
 		self._party_char_labels = {f"{d.label(d.characters[x].name_key, x)} ({x})" if x in d.characters else x: x for x in chars}
 		self.party_leader_box.config(values=["(none)"] + list(self._party_char_labels))
 		self._party_sel = None
+		# The sub-ideology list before any party is picked too (it was empty for a country with no parties)
+		self._party_sub_labels = self._sub_choices()
+		self.party_sub_box.config(values=list(self._party_sub_labels))
+		self.pv["sub"].set("")
 		self._party_tree()
 
 	def _role_of(self, t):
@@ -3684,11 +3720,13 @@ class App:
 		self.party_colour_note.config(text=f"The colour is {what}: shared with "
 										   + (f"{len(users)} other countries' parties ({', '.join(users[:5])})" if users else "every country that has this party")
 										   + "." + ("  (changed - Save)" if tok in self.party_color_changes else ""))
+		self._party_values_fill(tok)
 
 	def _party_sub_filter(self):
 		text = self.pv["sub"].get().strip().lower()
 		labels = list(getattr(self, "_party_sub_labels", {}))
-		self.party_sub_box.config(values=[l for l in labels if text in l.lower()] if text else labels)
+		hits = [l for l in labels if text in l.lower()] if text else labels
+		self.party_sub_box.config(values=hits or labels)  # nothing matching: the whole list, never an empty drop-down
 
 	def _sub_choices(self, exclude=None):
 		"""'Socialism (socialism)' -> socialism for every democratic sub-ideology this country can still add a party of
@@ -3744,13 +3782,28 @@ class App:
 			self.party_names[new] = self.party_names.pop(old)
 		if old in self.party_color_changes:
 			self.party_color_changes[new] = self.party_color_changes.pop(old)
+		self._retoken_values(old, new)
 
 	def _apply_party_form(self, redraw=True):
 		tok = self._party_sel
 		p = self.party_model
+		sub = getattr(self, "_party_sub_labels", {}).get(self.pv["sub"].get())
+		if redraw and p is not None and not tok and sub:  # no party picked: Apply adds one of the chosen sub-ideology
+			tok = self._free_token(sub)
+			if not tok:
+				return
+			p.order.append(tok)
+			try:
+				p.pop[tok] = max(0.0, min(100.0, float(self.pv["pop"].get() or 0)))
+			except ValueError:
+				p.pop[tok] = 0.0
+			self.party_names[tok] = self.pv["name"].get().strip() or self.data.label(tok, tok)
+			self._party_sel = None
+			self._party_tree(select=tok)  # selecting it fills the rest of the form
+			self.set_status(f"Party {self.party_names[tok]} added: set its leader / government and Save parties.")
+			return
 		if not tok or p is None or tok not in p.order:
 			return
-		sub = getattr(self, "_party_sub_labels", {}).get(self.pv["sub"].get())
 		if sub and sub != self.data.party_base(tok):  # another ideology for this party
 			new = self._free_token(sub, exclude=tok)
 			if new:
@@ -3793,6 +3846,7 @@ class App:
 		elif role == "Banned":
 			p.banned.append(tok)
 		self._apply_coalition_form(tok)
+		self._party_values_apply(tok)
 		if redraw:
 			self._party_tree(select=tok)
 
@@ -5796,6 +5850,7 @@ class App:
 		d = self.data
 		menu = tk.Menu(self.root, tearoff=0)
 		menu.add_command(label=f"{d.state_names.get(sid, sid)} (state {sid})", state="disabled")
+		menu.add_command(label="🗺 Show it in Map Master", command=lambda: self.to_map_master(sid))
 		need = [f for f in d.formables if sid in f.required]
 		if need and self.layer.get() == "formables":
 			sub = tk.Menu(menu, tearoff=0)
@@ -6015,6 +6070,22 @@ class App:
 			messagebox.showerror(APP_NAME, "Organisation Master isn't next to this tool (tools/organisation_master).")
 			return
 		self.set_status("Opening Organisation Master...")
+
+	def to_map_master(self, sid):
+		"""🗺 Map Master on that state - in its open window if it's open (master_bridge), else started on it."""
+		try:
+			import master_bridge
+			from master_links import make
+		except ImportError:
+			return messagebox.showinfo(APP_NAME, "Map Master needs Organisation Master next to this tool.")
+		tools = os.path.dirname(os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__)))
+		link = make("map", "state", sid) if sid else None
+		args = [self.mod_root] + (["--open", link] if link else [])
+		env = {k: v for k, v in os.environ.items() if not k.startswith(("_MEI", "_PYI"))}
+		env["PYINSTALLER_RESET_ENVIRONMENT"] = "1"
+		start = lambda: master_bridge.start(tools, "map_master", "MapMaster.exe", "map_master.py", args, env)
+		ok = master_bridge.send("Map Master", link, start, self.mod_root) if link else start()
+		self.set_status((f"Showing state {sid} in Map Master." if sid else "Opening Map Master...") if ok else "Map Master isn't next to this tool (tools/map_master).")
 
 	def open_culture_master(self):
 		base = os.path.dirname(os.path.dirname(os.path.abspath(sys.executable if getattr(sys, "frozen", False) else __file__)))

@@ -1,4 +1,4 @@
-#Used BICE Values for Heavy Art- probably will need to change as game balance may or may nit get broken by this
+
 equipments = {
 
 	artillery_equipment = {

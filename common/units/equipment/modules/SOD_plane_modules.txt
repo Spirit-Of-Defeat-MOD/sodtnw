@@ -1,0 +1,596 @@
+#real world equivalencies - use these to guide historical templates to maintain parity between countries with similar equipment
+#
+#USE THESE ONLY AS A GUIDE, NOT A HARD RULE. REAL WORLD CAPABILITY IS NOT JUST FROM WEAPON CALIBER, BUT A COMBINATION OF THAT, RANGE, FIRE CONTROL, AMMUNITION QUALITY, ETC. DO NOT GIVE COUNTRIES MODULES THEY DON'T HAVE TECH FOR
+#IN THE STARTING DATE!
+#
+#Engines
+#
+#assign all other necessary modules then try as closely as possible to match real world top speed (at 10-20000 feet, if altitude is specified). Try to respect IRL engine numbers if possible, but prioritize stats
+#
+#Weapons
+#in general, even if they have fixed forward armament, unless a plane is agile and fast enough to be a dogfighter against enemy planes, leave fixed guns off. Use defense turrets instead.
+#rifle caliber machine guns (~7.62mm/.30 cal) fixed forward, for dogfighting other planes = light_mg_x
+#heavy machine guns (~12.7=15mm/.50 cal) fixed forward, for dogfighting other planes = heavy_mg_x
+#~20mm cannon, fixed forward for dogfighting = aircraft_cannon_1
+#~30mm cannon, fixed forward for dogfighting = aircraft_cannon_2
+#~37mmmm cannon, fixed forward for dogfighting = large_aircraft_cannon
+#external light bombs (~250kg) = bomb_locks
+#external heavy bombs 250kg+) = heavy_bomb_locks (also assess if additional regular bomb_locks would be more suitable)
+#light naval bombers and carrier CAS weapons = armor_piercing_bomb_locks (specifcally stronger against ships)
+#wing-mounted air-to-ground rockets = rocket_rails
+#internally carried small/fragmentation bombs ~50=100 kg, one moduleper ~ 1000 kg payload = small_bomb_bay
+#internally carried general purpose ~250kg bombs, one module per ~ 1000 kg payload = medium_bomb_bay
+#dedicated strat bombers only, one module per ~1000 kg payload = large_bomb_bay
+#two ground target focused ~30mm cannons = tank_buster_1
+#two ground target focused ~37mm cannons, or a single 50-75mm weapon = tank_buster_2
+#early air-dropped torpedo = torpedo_mounting (use more modules for heeavier, multi-engine torpedo bombers)
+#middle air-dropped torpedo = torpedo_mounting_2 
+#late air-dropped torpedo = torpedo_mounting_3
+#single rifle caliber machine gun defense turret = lmg_defense_turret (each turret can have multiple guns each IRL, treat that as one turret in most cases, for simplicity)
+#two rifle caliber machine gun turrets = lmg_defense_turret_2x
+#single ~.50 cal defense turret = hmg_defense_turret
+#two ~.50 cal defense turrets = hmg_defense_turret_2x
+#single ~20mm cannon defense turret = cannon_defense_turret
+#two ~20mm cannon defense turrets = cannon_defense_turret_2x
+#
+#armour for cockpit and critical components, fighters and CAS = armor_plate_small
+#internal, exceptionally large fuel capacity = fuel_tanks_small
+#self sealing protection for fuel tanks, fighters and CAS = self_sealing_fuel_tanks_small
+#extensive use of wood instead of metal for construction, fighters and CAS = non_strategic_materials_small
+#jettisonable drop tanks for fuel, fighters and CAS = drop_tanks
+#dedicated dive bombing equipment (stuka-like, not just a fighter with bombs strapped on and no sights, etc) = dive_brakes_small
+#seaplanes = floats
+#medium and large mirror the above, but for their respective aircraft size classes
+#dedicated high altitude bomb aiming equipment for strat bombers = bomb_sights_x
+
+equipment_modules = {
+	limit = {
+		has_dlc = "By Blood Alone"
+	}
+	
+		
+	empty_nose_mount = {
+		abbreviation = "enm"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 0
+			build_cost_ic = 0.2
+			weight = 0
+			reliability = 0.03
+		}
+		multiply_stats = {
+			maximum_speed = 0.02
+		}
+		xp_cost = 1
+	}
+	
+	### Front Weapons
+	nose_light_mg_1x = { 
+		abbreviation = "nlmg1"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 5
+			build_cost_ic = 1
+			weight = 1
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	nose_light_mg_2x = { 
+		abbreviation = "nlmg2"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 10
+			build_cost_ic = 2
+			weight = 2
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	nose_light_mg_3x = { 
+		abbreviation = "nlmg3"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 15
+			build_cost_ic = 3.2
+			weight = 3.2
+			reliability = -0.02
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	nose_heavy_mg_1x = {
+		abbreviation = "nhmg1"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 9
+			build_cost_ic = 1.8
+			weight = 2.5
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	nose_heavy_mg_2x = {
+		abbreviation = "nhmg2"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 18
+			build_cost_ic = 3.6
+			weight = 5
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	nose_heavy_mg_3x = {
+		abbreviation = "nhmg3"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 27
+			build_cost_ic = 5.6
+			weight = 7.8
+			reliability = -0.03
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	nose_cannon_1x = {
+		abbreviation = "nc1"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 10
+			build_cost_ic = 2.5
+			air_agility = -1
+			weight = 3
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	nose_cannon_2x = {
+		abbreviation = "nc2"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 20
+			build_cost_ic = 5.2
+			air_agility = -2
+			weight = 6.2
+			reliability = -0.03
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	nose_cannon_3x = {
+		abbreviation = "nc3"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 30
+			build_cost_ic = 8
+			air_agility = -3.5
+			weight = 9.5
+			reliability = -0.05
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	nose_hmg_2lmg = {
+		abbreviation = "nhmg2l"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 19 # 9 (1x HMG) + 10 (2x LMG)
+			build_cost_ic = 3.8
+			weight = 4.5
+			reliability = -0.02
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+
+	nose_cannon_2lmg = {
+		abbreviation = "nc2l"
+		category = fighter_nose_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter }
+
+		add_stats = {
+			air_attack = 20 # 10 (1x Cannon) + 10 (2x LMG)
+			build_cost_ic = 4.6
+			air_agility = -1
+			weight = 5.1
+			reliability = -0.02
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+	
+	
+	
+		### Wing Light Machine Guns (Per Wing)
+
+	wing_light_mg_1x = {
+		abbreviation = "wlmg1"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 5.5
+			build_cost_ic = 1
+			weight = 1
+			air_agility = -0.5
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+
+	wing_light_mg_2x = {
+		abbreviation = "wlmg2"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 11
+			build_cost_ic = 2
+			weight = 2
+			air_agility = -1
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		can_convert_from = {
+			module = wing_light_mg_1x
+			convert_cost_ic = 1.1
+		}
+	}
+
+	wing_light_mg_3x = {
+		abbreviation = "wlmg3"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 16.5
+			build_cost_ic = 3.1
+			weight = 3
+			air_agility = -1.5
+		}
+		xp_cost = 2
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		can_convert_from = {
+			module = wing_light_mg_2x
+			convert_cost_ic = 1.2
+		}
+	}
+
+	wing_light_mg_4x = { # 4x per wing = 8x total (Spitfire Mk I / Hurricane Mk I)
+		abbreviation = "wlmg4"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 22
+			build_cost_ic = 4.2
+			weight = 4
+			air_agility = -2
+			reliability = -0.015
+		}
+		xp_cost = 2
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		can_convert_from = {
+			module = wing_light_mg_3x
+			convert_cost_ic = 1.3
+		}
+	}
+
+	### Wing Heavy Machine Guns (Per Wing)
+
+	wing_heavy_mg_1x = {
+		abbreviation = "whmg1"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 10
+			build_cost_ic = 1.8
+			weight = 2.5
+			air_agility = -0.75
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+	}
+
+	wing_heavy_mg_2x = { # 2x per wing = 4x total (P-40 / F4F Wildcat)
+		abbreviation = "whmg2"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 20
+			build_cost_ic = 3.6
+			weight = 5
+			air_agility = -1.5
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		can_convert_from = {
+			module = wing_heavy_mg_1x
+			convert_cost_ic = 2
+		}
+	}
+
+	wing_heavy_mg_3x = { # 3x per wing = 6x total (P-51D Mustang / F6F Hellcat)
+		abbreviation = "whmg3"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 30
+			build_cost_ic = 5.5
+			weight = 7.5
+			air_agility = -2.25
+		}
+		xp_cost = 2
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		mission_type_stats = {
+			limit = {
+				attack_logistics
+			}
+			add_stats = {
+				air_ground_attack = 0.5
+			}
+		}
+		can_convert_from = {
+			module = wing_heavy_mg_2x
+			convert_cost_ic = 2.1
+		}
+	}
+
+	wing_heavy_mg_4x = { # 4x per wing = 8x total (P-47 Thunderbolt)
+		abbreviation = "whmg4"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 40
+			build_cost_ic = 7.5
+			weight = 10
+			air_agility = -3
+			reliability = -0.02
+		}
+		xp_cost = 3
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		mission_type_stats = {
+			limit = {
+				attack_logistics
+			}
+			add_stats = {
+				air_ground_attack = 1
+			}
+		}
+		can_convert_from = {
+			module = wing_heavy_mg_3x
+			convert_cost_ic = 2.3
+		}
+	}
+
+	### Wing Cannons (Per Wing)
+
+	wing_cannon_1x = { # 1x per wing = 2x total (Spitfire Mk V / A6M Zero / Fw 190A-1)
+		abbreviation = "wc1"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 11
+			build_cost_ic = 2.5
+			weight = 3
+			air_agility = -1.5
+		}
+		xp_cost = 1
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		mission_type_stats = {
+			limit = {
+				attack_logistics
+			}
+			add_stats = {
+				air_ground_attack = 0.5
+			}
+		}
+	}
+
+	wing_cannon_2x = { # 2x per wing = 4x total (Hawker Typhoon / Fw 190A-4 / F4U-1C)
+		abbreviation = "wc2"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 22
+			build_cost_ic = 5.2
+			weight = 6.2
+			air_agility = -3
+			reliability = -0.02
+		}
+		xp_cost = 2
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		mission_type_stats = {
+			limit = {
+				attack_logistics
+			}
+			add_stats = {
+				air_ground_attack = 1.5
+			}
+		}
+		can_convert_from = {
+			module = wing_cannon_1x
+			convert_cost_ic = 3
+		}
+	}
+
+	### Mixed Wing Packages (Per Wing)
+
+	wing_cannon_2lmg = { # 1x Cannon + 2x LMG per wing = Spitfire Mk Vb (2x 20mm + 4x .303 total)
+		abbreviation = "wc2l"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 22 # 11 (1x Cannon) + 11 (2x LMG)
+			build_cost_ic = 4.6
+			weight = 5
+			air_agility = -2.25
+		}
+		xp_cost = 2
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		mission_type_stats = {
+			limit = {
+				attack_logistics
+			}
+			add_stats = {
+				air_ground_attack = 0.5
+			}
+		}
+	}
+
+	wing_cannon_hmg = { # 1x Cannon + 1x HMG per wing = Spitfire Mk IXe / late naval fighters
+		abbreviation = "wch"
+		category = fighter_wing_weapon
+		sfx = sfx_ui_sd_module_turret
+		add_equipment_type = { fighter heavy_fighter }
+
+		add_stats = {
+			air_attack = 21 # 11 (1x Cannon) + 10 (1x HMG)
+			build_cost_ic = 4.4
+			weight = 5.5
+			air_agility = -2.25
+		}
+		xp_cost = 2
+		allow_mission_type = {
+			air_superiority
+			interception
+		}
+		mission_type_stats = {
+			limit = {
+				attack_logistics
+			}
+			add_stats = {
+				air_ground_attack = 0.75
+			}
+		}
+	}
+
+}

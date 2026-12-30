@@ -1260,10 +1260,13 @@ technologies = {
 	aa_lmg = {
 
 		enable_equipment_modules = {
-			light_mg_2x
-			light_mg_4x
-			lmg_defense_turret
-			lmg_defense_turret_2x
+			nose_light_mg_1x
+			nose_light_mg_2x
+			nose_light_mg_3x
+			wing_light_mg_1x
+			wing_light_mg_2x
+			wing_light_mg_3x
+			wing_light_mg_4x
 		}
 		
 		research_cost = 1

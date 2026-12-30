@@ -17,7 +17,17 @@ set_politics = {
 	elections_allowed = yes
 }
 set_popularities = {
-	neutrality = 100
+	neutrality = 62
+	nihilistic_extremism = 0
+	fascism = 3
+	utilitarian_despot = 0
+	democratic = 0
+	classic_liberal = 10
+	social_liberal = 0
+	social_democrat = 20
+	reformist_socialist = 5
+	communism = 0
+	libertarian_socialist = 0
 }
 
 create_country_leader = {
